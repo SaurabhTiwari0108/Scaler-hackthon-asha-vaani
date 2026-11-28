@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", sans-serif;
+  }
+  body {
+    @apply bg-slate-100 text-slate-900 antialiased;
+    overscroll-behavior: none;
+  }
+  * {
+    min-height: 0;
+  }
+}
+
+@layer utilities {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 10px);
+  }
+  .pb-safe {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Triage card entrance */
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.triage-enter {
+  animation: card-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Mic pulse animation */
+@keyframes mic-pulse {
+  0%, 100% { opacity: 0.42; transform: scale(1); }
+  50% { opacity: 0.12; transform: scale(1.26); }
+}
+
+.mic-pulse-ring {
+  animation: mic-pulse 1.5s ease-in-out infinite;
+}
+
+/* Soundwave bars */
+@keyframes wave1 { 0%,100%{height:8px} 50%{height:28px} }
+@keyframes wave2 { 0%,100%{height:12px} 50%{height:40px} }
+@keyframes wave3 { 0%,100%{height:16px} 50%{height:46px} }
+@keyframes wave4 { 0%,100%{height:12px} 50%{height:36px} }
+@keyframes wave5 { 0%,100%{height:8px} 50%{height:24px} }
+
+.soundwave-bar:nth-child(1) { animation: wave1 0.8s ease-in-out infinite; }
+.soundwave-bar:nth-child(2) { animation: wave2 0.9s ease-in-out infinite 0.1s; }
+.soundwave-bar:nth-child(3) { animation: wave3 0.7s ease-in-out infinite 0.2s; }
+.soundwave-bar:nth-child(4) { animation: wave4 1.0s ease-in-out infinite 0.15s; }
+.soundwave-bar:nth-child(5) { animation: wave5 0.85s ease-in-out infinite 0.05s; }
+
+/* Emergency pulse */
+@keyframes emergency-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.88; }
+}
+.emergency-pulse {
+  animation: emergency-pulse 1.1s ease-in-out infinite;
+}
+
+/* Speaking indicator bars */
+@keyframes speak1 { 0%,100%{height:4px} 50%{height:16px} }
+@keyframes speak2 { 0%,100%{height:6px} 50%{height:20px} }
+@keyframes speak3 { 0%,100%{height:4px} 50%{height:12px} }
+.speak-bar:nth-child(1) { animation: speak1 0.6s ease-in-out infinite; }
+.speak-bar:nth-child(2) { animation: speak2 0.7s ease-in-out infinite 0.1s; }
+.speak-bar:nth-child(3) { animation: speak3 0.5s ease-in-out infinite 0.2s; }
+
+/* Respect prefers-reduced-motion across all animations */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .triage-enter,
+  .mic-pulse-ring,
+  .emergency-pulse,
+  .soundwave-bar,
+  .speak-bar,
+  .animate-spin {
+    animation: none !important;
+  }
+  .soundwave-bar { height: 12px !important; }
+  .speak-bar { height: 10px !important; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 2px; }
