@@ -17,6 +17,14 @@ npm run build          # Production build (must pass 0 errors)
 npm run preview        # Preview production build
 ```
 
+### 🐳 Run with Docker Compose (One Command)
+
+```bash
+docker compose up --build   # → http://localhost:5173
+```
+
+> Works out of the box with zero additional steps (optional: set `VITE_OPENROUTER_API_KEY` in `.env` or environment before running).
+
 ---
 
 ## 🎬 Demo Script (3 Scenarios)
