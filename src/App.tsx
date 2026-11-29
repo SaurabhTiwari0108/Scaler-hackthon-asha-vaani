@@ -67,9 +67,10 @@ export default function App() {
 
   const currentLanguage = getLangByPill(pillId);
   const lang: LangCode = currentLanguage.code;
-  const isLiveAI = Boolean(apiKey.trim());
 
   // --- Ephemeral UI state ---
+  const [serverAIReady, setServerAIReady] = useState(false);
+  const isLiveAI = Boolean(apiKey.trim()) || serverAIReady;
   const [tab, setTab] = useState<Tab>("record");
   const [transcript, setTranscript] = useState("");
   const [interim, setInterim] = useState("");
@@ -91,12 +92,27 @@ export default function App() {
     [visits]
   );
 
-  // --- Check speech support & cleanup on unmount ---
+  // --- Check speech support, Vercel server AI availability, & cleanup on unmount ---
   useEffect(() => {
     const SR = (window as unknown as Record<string, unknown>).SpeechRecognition ??
                (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
     setSpeechSupported(!!SR);
+
+    const controller = new AbortController();
+    fetch("/api/triage", { signal: controller.signal })
+      .then(async res => {
+        if (!res.ok) return;
+        const ct = res.headers.get("content-type") ?? "";
+        if (!ct.includes("application/json")) return;
+        const data = (await res.json()) as { configured?: boolean };
+        if (data.configured) setServerAIReady(true);
+      })
+      .catch(() => {
+        /* Running statically without serverless API — ignore silently */
+      });
+
     return () => {
+      controller.abort();
       speechMgrRef.current?.stop();
       stopSpeaking();
     };
@@ -170,9 +186,9 @@ export default function App() {
     setTriageResult(null);
     setIsCurrentSaved(false);
     try {
-      const hasKey = Boolean(apiKey.trim());
+      const hasAI = Boolean(apiKey.trim()) || serverAIReady;
       const triage = await analyze(text, targetLang, apiKey, englishOnly);
-      const fb = hasKey && triage.source === "local";
+      const fb = hasAI && triage.source === "local";
       setTriageResult(triage);
       setTriageTimestamp(Date.now());
       setUsedFallback(fb);
@@ -311,6 +327,7 @@ export default function App() {
       {showSettings && (
         <SettingsModal
           apiKey={apiKey}
+          serverAIReady={serverAIReady}
           onSaveKey={k => setApiKey(k)}
           onRemoveKey={() => setApiKey("")}
           onClose={() => setShowSettings(false)}

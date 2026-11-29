@@ -76,14 +76,15 @@ async function requestModel(
   text: string,
   lang: LangCode,
   apiKey: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  referer?: string
 ): Promise<{ status: number; content?: string; errorText?: string }> {
   const response = await fetch(OPENROUTER_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
-      "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "http://localhost:5173",
+      "HTTP-Referer": referer ?? (typeof window !== "undefined" ? window.location.origin : "http://localhost:5173"),
       "X-Title": "ASHA-Vaani",
     },
     body: JSON.stringify({
@@ -116,14 +117,19 @@ async function requestModel(
 /**
  * Sends a clinical field note to OpenRouter and returns a normalized TriageResult.
  */
-export async function callOpenRouter(text: string, lang: LangCode, apiKey: string): Promise<TriageResult> {
+export async function callOpenRouter(
+  text: string,
+  lang: LangCode,
+  apiKey: string,
+  referer?: string
+): Promise<TriageResult> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     let lastError = "OpenRouter request failed";
     for (const model of OPENROUTER_MODELS) {
-      const res = await requestModel(model, text, lang, apiKey, controller.signal);
+      const res = await requestModel(model, text, lang, apiKey, controller.signal, referer);
       if (res.content) {
         return normalizeAIResult(res.content);
       }

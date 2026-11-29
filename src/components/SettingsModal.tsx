@@ -3,6 +3,7 @@ import { X, Eye, EyeOff } from "lucide-react";
 
 interface SettingsModalProps {
   apiKey: string;
+  serverAIReady?: boolean;
   onSaveKey: (key: string) => void;
   onRemoveKey: () => void;
   onClose: () => void;
@@ -11,6 +12,7 @@ interface SettingsModalProps {
 
 export function SettingsModal({
   apiKey,
+  serverAIReady = false,
   onSaveKey,
   onRemoveKey,
   onClose,
@@ -79,6 +81,10 @@ export function SettingsModal({
           {hasKey ? (
             <span>
               ✨ <strong>Live AI active</strong> — OpenRouter analyzes your notes.
+            </span>
+          ) : serverAIReady ? (
+            <span>
+              ✨ <strong>Live AI active</strong> — Secured server OpenRouter analyzes your notes.
             </span>
           ) : (
             <span>⚡ <strong>Offline parser active</strong> — works without internet.</span>

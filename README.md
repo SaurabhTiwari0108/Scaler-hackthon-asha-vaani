@@ -25,6 +25,14 @@ docker compose up --build   # → http://localhost:5173
 
 > Works out of the box with zero additional steps (optional: set `VITE_OPENROUTER_API_KEY` in `.env` or environment before running).
 
+### ☁️ Deploy Securely on Vercel (API Key Hidden on Server)
+
+1. Import this repository in Vercel.
+2. Go to **Project Settings → Environment Variables** and add:
+   - **Key:** `OPENROUTER_API_KEY`
+   - **Value:** your `sk-or-v1-...` OpenRouter key
+3. Deploy — `/api/triage` keeps the key strictly server-side so it is never exposed in the browser bundle or GitHub.
+
 ---
 
 ## 🎬 Demo Script (3 Scenarios)
