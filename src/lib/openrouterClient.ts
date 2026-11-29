@@ -90,6 +90,7 @@ async function requestModel(
     body: JSON.stringify({
       model,
       temperature: 0.15,
+      max_tokens: 700,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         {

@@ -1,4 +1,4 @@
-// SpeechRecognition wrapper with continuous auto-restart and clean error handling
+// SpeechRecognition wrapper with fresh-instance restarts, interim preservation, and clear error handling
 
 interface ISpeechRecognitionEvent extends Event {
   resultIndex: number;
@@ -15,6 +15,7 @@ interface ISpeechRecognition extends EventTarget {
   interimResults: boolean;
   lang: string;
   maxAlternatives: number;
+  onstart:   (() => void) | null;
   onresult:  ((e: ISpeechRecognitionEvent) => void) | null;
   onerror:   ((e: ISpeechRecognitionErrorEvent) => void) | null;
   onend:     (() => void) | null;
@@ -57,24 +58,38 @@ export function createSpeechManager(
   let running = false;
   let shouldRestart = false;
   let restartTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastInterim = "";
 
-  function build(): ISpeechRecognition {
+  function flushInterim() {
+    const pending = lastInterim.trim();
+    if (pending) {
+      lastInterim = "";
+      onFinal(pending);
+    }
+    onInterim("");
+  }
+
+  function startInstance() {
+    if (!shouldRestart || !running) return;
     const r = new SR!();
     r.continuous = true;
     r.interimResults = true;
     r.lang = lang;
     r.maxAlternatives = 1;
+    recognition = r;
 
     r.onresult = (e: ISpeechRecognitionEvent) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const t = e.results[i][0].transcript;
         if (e.results[i].isFinal) {
+          lastInterim = "";
           onFinal(t);
         } else {
           interim += t;
         }
       }
+      lastInterim = interim;
       onInterim(interim);
     };
 
@@ -82,17 +97,16 @@ export function createSpeechManager(
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         running = false;
         shouldRestart = false;
-        onError("Microphone permission denied. Please allow microphone access in browser settings.", true);
+        onError("Microphone permission blocked. Allow mic in browser address bar and try again.", true);
       } else if (e.error === "audio-capture") {
         running = false;
         shouldRestart = false;
-        onError("No microphone found. Please connect a mic or type below.", true);
+        onError("No microphone detected. Check your mic or type below.", true);
       } else if (e.error === "network") {
         running = false;
         shouldRestart = false;
-        onError("Speech service needs internet. Type or use Wispr Flow dictation.", true);
+        onError("Browser speech service unreachable (try Chrome or type / use Wispr Flow dictation).", true);
       } else if (e.error === "no-speech") {
-        // Non-fatal in continuous listening; warn gently and keep listening
         onError("Listening… speak closer to the microphone.", false);
       } else if (e.error !== "aborted") {
         running = false;
@@ -102,21 +116,24 @@ export function createSpeechManager(
     };
 
     r.onend = () => {
-      onInterim("");
+      // Commit any partial interim words before restarting or stopping
+      flushInterim();
       if (shouldRestart && running) {
         restartTimer = setTimeout(() => {
-          if (shouldRestart && running && recognition) {
-            try {
-              recognition.start();
-            } catch {
-              /* already active */
-            }
-          }
+          // Always build a fresh SpeechRecognition instance (reusing stopped instances fails in Chrome)
+          startInstance();
         }, 180);
       }
     };
 
-    return r;
+    try {
+      r.start();
+    } catch (err) {
+      running = false;
+      shouldRestart = false;
+      const msg = err instanceof Error ? err.message : "Could not start microphone";
+      onError(`Microphone failed to start (${msg}).`, true);
+    }
   }
 
   return {
@@ -125,24 +142,20 @@ export function createSpeechManager(
       if (restartTimer) clearTimeout(restartTimer);
       running = true;
       shouldRestart = true;
-      recognition = build();
-      try {
-        recognition.start();
-      } catch {
-        /* already started */
-      }
+      lastInterim = "";
+      startInstance();
     },
     stop() {
       running = false;
       shouldRestart = false;
       if (restartTimer) clearTimeout(restartTimer);
+      flushInterim();
       try {
         recognition?.stop();
       } catch {
         /* noop */
       }
       recognition = null;
-      onInterim("");
     },
   };
 }

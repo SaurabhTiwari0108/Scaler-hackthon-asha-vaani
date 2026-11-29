@@ -50,8 +50,8 @@ export async function analyze(
   if (useServerProxy) {
     try {
       return await callServerTriage(text, lang);
-    } catch {
-      // Server proxy not available (static Docker/Vite preview, missing key, or offline) — fall through
+    } catch (err) {
+      console.warn("Server triage unavailable, falling back to offline parser:", err);
     }
   }
 

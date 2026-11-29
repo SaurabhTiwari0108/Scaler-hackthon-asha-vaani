@@ -83,6 +83,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [speechSupported, setSpeechSupported] = useState(true);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const toastCounter = useRef(0);
   const speechMgrRef = useRef<ReturnType<typeof createSpeechManager> | null>(null);
   const triageSectionRef = useRef<HTMLDivElement>(null);
@@ -160,21 +161,31 @@ export default function App() {
       speechMgrRef.current?.stop();
       setListening(false);
     } else {
+      setVoiceError(null);
+      speechMgrRef.current?.stop();
+      let failedSynchronously = false;
       const mgr = createSpeechManager(
         lang,
         (interimText) => setInterim(interimText),
         (finalText) => {
+          setVoiceError(null);
           setTranscript(prev => (prev ? `${prev} ${finalText}` : finalText).trim());
           setInterim("");
         },
         (errMsg, fatal) => {
           showToast(errMsg, fatal ? "error" : "info");
-          if (fatal) setListening(false);
+          if (fatal) {
+            failedSynchronously = true;
+            setVoiceError(errMsg);
+            setListening(false);
+          }
         }
       );
       speechMgrRef.current = mgr;
       mgr.start();
-      setListening(true);
+      if (!failedSynchronously) {
+        setListening(true);
+      }
     }
   }
 
@@ -276,6 +287,14 @@ export default function App() {
                 onToggle={handleMicToggle}
               />
               {listening && <Soundwave active={listening} />}
+              {voiceError && !listening && (
+                <div
+                  role="alert"
+                  className="mt-2 mb-1 p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs font-semibold leading-snug"
+                >
+                  {voiceError}
+                </div>
+              )}
               <TranscriptBox
                 value={transcript}
                 interim={interim}
